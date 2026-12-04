@@ -57,9 +57,6 @@ class PhoneNumberUtil
     protected const RFC3966_PHONE_CONTEXT = ';phone-context=';
     protected const RFC3966_ISDN_SUBADDRESS = ';isub=';
 
-    // We use this pattern to check if the phone number has at least three letters in it - if so, then
-    // we treat it as a number where some phone-number digits are represented by letters.
-    protected const VALID_ALPHA_PHONE_PATTERN = '(?:.*?[A-Za-z]){3}.*';
     // We accept alpha characters in phone numbers, ASCII only, upper and lower case.
     protected const VALID_ALPHA = 'A-Za-z';
 
@@ -1336,7 +1333,7 @@ class PhoneNumberUtil
     /**
      * Checks whether the supplied string contains at least three ASCII letters.
      */
-    private function hasAtLeastThreeAlphaChars(string $number): bool
+    private static function hasAtLeastThreeAlphaChars(string $number): bool
     {
         $alphaCount = 0;
         $length = strlen($number);
@@ -1380,7 +1377,7 @@ class PhoneNumberUtil
 
         $this->maybeStripExtension($number);
 
-        return $this->hasAtLeastThreeAlphaChars($number);
+        return self::hasAtLeastThreeAlphaChars($number);
     }
 
     /**
@@ -1992,8 +1989,7 @@ class PhoneNumberUtil
      */
     public static function normalize(string $number): string
     {
-        $m = new Matcher(static::VALID_ALPHA_PHONE_PATTERN, $number);
-        if ($m->matches()) {
+        if (self::hasAtLeastThreeAlphaChars($number)) {
             return static::normalizeHelper($number, static::ALPHA_PHONE_MAPPINGS, true);
         }
 
@@ -2014,6 +2010,25 @@ class PhoneNumberUtil
 
     public static function normalizeDigits(string $number, bool $keepNonDigits): string
     {
+        // The fast paths give the same result as the loop below. The exception is a string that ends
+        // with "\n": there, the split keeps the last character and the "\n" together.
+        if (!str_ends_with($number, "\n")) {
+            // A single Unicode digit, as AsYouTypeFormatter passes it.
+            if (isset(static::NUMERIC_CHARACTERS[$number])) {
+                return (string) static::NUMERIC_CHARACTERS[$number];
+            }
+            // ASCII input has no characters to map: only the ASCII digits are numeric.
+            if (preg_match('/[^\x00-\x7F]/', $number) !== 1) {
+                return $keepNonDigits ? $number : preg_replace('/[^0-9]+/', '', $number);
+            }
+            if (preg_match('//u', $number) === 1) {
+                // Map each Unicode digit to its ASCII digit. Every other character stays as it is.
+                $normalizedDigits = strtr($number, static::NUMERIC_CHARACTERS);
+
+                return $keepNonDigits ? $normalizedDigits : preg_replace('/[^0-9]+/', '', $normalizedDigits);
+            }
+        }
+
         $normalizedDigits = '';
         $numberAsArray = preg_split('/(?<!^)(?!$)/u', $number);
         if ($numberAsArray === false) {
