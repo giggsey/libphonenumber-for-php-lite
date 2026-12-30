@@ -53,7 +53,7 @@ class Matcher
     {
         $regex = self::regex($type, $this->pattern);
 
-        $search = mb_substr($this->subject, $offset);
+        $search = mb_substr($this->subject, $offset, null, 'UTF-8');
 
         $result = preg_match($regex, $search, $groups, PREG_OFFSET_CAPTURE);
 
@@ -65,7 +65,7 @@ class Matcher
             foreach ($groups as $group) {
                 $positions[] = [
                     $group[0],
-                    $offset + mb_strlen(substr($search, 0, $group[1])),
+                    $offset + mb_strlen(substr($search, 0, $group[1]), 'UTF-8'),
                 ];
             }
 
@@ -219,7 +219,7 @@ class Matcher
         if (!isset($this->groups[$group])) {
             return null;
         }
-        return $this->groups[$group][1] + mb_strlen($this->groups[$group][0]);
+        return $this->groups[$group][1] + mb_strlen($this->groups[$group][0], 'UTF-8');
     }
 
     public function start(?int $group = null): mixed

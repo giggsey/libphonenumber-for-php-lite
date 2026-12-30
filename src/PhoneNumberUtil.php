@@ -1280,7 +1280,7 @@ class PhoneNumberUtil
         // Check if any possible number lengths are present; if so, we use them to avoid checking the
         // validation pattern if they don't match. If they are absent, this means they match the general
         // description, which we have already checked before checking a specific number type.
-        $actualLength = mb_strlen($nationalNumber);
+        $actualLength = mb_strlen($nationalNumber, 'UTF-8');
         $possibleLengths = $numberDesc->getPossibleLength();
         if (count($possibleLengths) > 0 && !in_array($actualLength, $possibleLengths, true)) {
             return false;
@@ -1416,10 +1416,10 @@ class PhoneNumberUtil
 
             $mobileToken = static::getCountryMobileToken($number->getCountryCode());
             if ($mobileToken !== '') {
-                return mb_strlen($numberGroups[2]) + mb_strlen($numberGroups[3]);
+                return strlen($numberGroups[2]) + strlen($numberGroups[3]);
             }
         }
-        return mb_strlen($numberGroups[2]);
+        return strlen($numberGroups[2]);
     }
 
     /**
@@ -1777,7 +1777,7 @@ class PhoneNumberUtil
      */
     public static function isViablePhoneNumber(string $number): bool
     {
-        if (mb_strlen($number) < static::MIN_LENGTH_FOR_NSN) {
+        if (mb_strlen($number, 'UTF-8') < static::MIN_LENGTH_FOR_NSN) {
             return false;
         }
 
@@ -1888,7 +1888,7 @@ class PhoneNumberUtil
             return;
         }
 
-        if (mb_strlen($numberToParse) > static::MAX_INPUT_STRING_LENGTH) {
+        if (mb_strlen($numberToParse, 'UTF-8') > static::MAX_INPUT_STRING_LENGTH) {
             throw new NumberParseException(
                 NumberParseException::TOO_LONG,
                 'The string supplied was too long to parse.'
@@ -1944,7 +1944,7 @@ class PhoneNumberUtil
             if ($e->getErrorType() === NumberParseException::INVALID_COUNTRY_CODE && $matcher->lookingAt()) {
                 // Strip the plus-char, and try again.
                 $countryCode = $this->maybeExtractCountryCode(
-                    mb_substr($nationalNumber, $matcher->end()),
+                    mb_substr($nationalNumber, $matcher->end(), null, 'UTF-8'),
                     $regionMetadata,
                     $normalizedNationalNumber,
                     $keepRawInput,
@@ -1978,7 +1978,7 @@ class PhoneNumberUtil
                 $phoneNumber->clearCountryCodeSource();
             }
         }
-        if (mb_strlen($normalizedNationalNumber) < static::MIN_LENGTH_FOR_NSN) {
+        if (strlen($normalizedNationalNumber) < static::MIN_LENGTH_FOR_NSN) {
             throw new NumberParseException(
                 NumberParseException::TOO_SHORT_NSN,
                 'The string supplied is too short to be a phone number.'
@@ -2001,7 +2001,7 @@ class PhoneNumberUtil
                 }
             }
         }
-        $lengthOfNationalNumber = mb_strlen($normalizedNationalNumber);
+        $lengthOfNationalNumber = strlen($normalizedNationalNumber);
         if ($lengthOfNationalNumber < static::MIN_LENGTH_FOR_NSN) {
             throw new NumberParseException(
                 NumberParseException::TOO_SHORT_NSN,
@@ -2310,7 +2310,7 @@ class PhoneNumberUtil
             if (preg_match('/[0-9A-Za-z]$/D', $number) !== 1) {
                 $trailingCharsMatcher = new Matcher(static::UNWANTED_END_CHAR_PATTERN, $number);
                 if ($trailingCharsMatcher->find() && $trailingCharsMatcher->start() > 0) {
-                    $number = mb_substr($number, 0, $trailingCharsMatcher->start());
+                    $number = mb_substr($number, 0, $trailingCharsMatcher->start(), 'UTF-8');
                 }
             }
 
@@ -2397,7 +2397,7 @@ class PhoneNumberUtil
             $phoneNumber->setCountryCodeSource($countryCodeSource);
         }
         if ($countryCodeSource !== CountryCodeSource::FROM_DEFAULT_COUNTRY) {
-            if (mb_strlen($fullNumber) <= static::MIN_LENGTH_FOR_NSN) {
+            if (strlen($fullNumber) <= static::MIN_LENGTH_FOR_NSN) {
                 throw new NumberParseException(
                     NumberParseException::TOO_SHORT_AFTER_IDD,
                     'Phone number had an IDD, but after this was not long enough to be a viable phone number.'
@@ -2426,7 +2426,7 @@ class PhoneNumberUtil
             $defaultCountryCodeString = (string) $defaultCountryCode;
             $normalizedNumber = $fullNumber;
             if (str_starts_with($normalizedNumber, $defaultCountryCodeString)) {
-                $potentialNationalNumber = substr($normalizedNumber, mb_strlen($defaultCountryCodeString));
+                $potentialNationalNumber = substr($normalizedNumber, strlen($defaultCountryCodeString));
                 $generalDesc = $defaultRegionMetadata->getGeneralDesc();
                 // Don't need the carrier code.
                 $carrierCode = '';
@@ -2477,7 +2477,7 @@ class PhoneNumberUtil
         // Check to see if the number begins with one or more plus signs.
         $match = preg_match('/^' . static::PLUS_CHARS_PATTERN . '/' . static::REGEX_FLAGS, $number, $matches, PREG_OFFSET_CAPTURE);
         if ($match > 0) {
-            $number = mb_substr($number, $matches[0][1] + mb_strlen($matches[0][0]));
+            $number = mb_substr($number, $matches[0][1] + mb_strlen($matches[0][0], 'UTF-8'), null, 'UTF-8');
             // Can now normalize the rest of the number since we've consumed the "+" sign at the start.
             $number = static::normalize($number);
             return CountryCodeSource::FROM_NUMBER_WITH_PLUS_SIGN;
@@ -2558,14 +2558,14 @@ class PhoneNumberUtil
             $matchEnd = $m->end();
             // Only strip this if the first digit after the match is not a 0, since country calling codes
             // cannot begin with 0.
-            $digitMatcher = new Matcher(static::CAPTURING_DIGIT_PATTERN, mb_substr($number, $matchEnd));
+            $digitMatcher = new Matcher(static::CAPTURING_DIGIT_PATTERN, substr($number, $matchEnd));
             if ($digitMatcher->find()) {
                 $normalizedGroup = static::normalizeDigitsOnly($digitMatcher->group(1));
                 if ($normalizedGroup === '0') {
                     return false;
                 }
             }
-            $number = mb_substr($number, $matchEnd);
+            $number = substr($number, $matchEnd);
             return true;
         }
         return false;
@@ -2583,7 +2583,7 @@ class PhoneNumberUtil
             // Country codes do not begin with a '0'.
             return 0;
         }
-        $numberLength = mb_strlen($fullNumber);
+        $numberLength = strlen($fullNumber);
         for ($i = 1; $i <= static::MAX_LENGTH_COUNTRY_CODE && $i <= $numberLength; $i++) {
             $potentialCountryCode = (int) substr($fullNumber, 0, $i);
             if (isset($this->countryCallingCodeToRegionCodeMap[$potentialCountryCode])) {
@@ -2626,7 +2626,7 @@ class PhoneNumberUtil
                 || $transformRule === ''
                 || $prefixMatcher->group($numOfGroups - 1) === null
             ) {
-                $numberWithoutPrefix = mb_substr($number, $prefixMatcher->end());
+                $numberWithoutPrefix = mb_substr($number, $prefixMatcher->end(), null, 'UTF-8');
                 // If the original number was viable, and the resultant number is not, we return.
                 if ($isViableOriginalNumber &&
                     !$this->getMatcherAPI()->matchNationalNumber(
@@ -2736,7 +2736,7 @@ class PhoneNumberUtil
             return ValidationResult::INVALID_LENGTH;
         }
 
-        $actualLength = mb_strlen($number);
+        $actualLength = mb_strlen($number, 'UTF-8');
 
         // This is safe because there is never an overlap between the possible lengths and the local-only
         // lengths; this is checked at build time.
@@ -3051,7 +3051,7 @@ class PhoneNumberUtil
         // trim anything at all. Similarly, if the national number was less than three digits, we don't
         // trim anything at all.
         $nationalNumber = $this->getNationalSignificantNumber($number);
-        if (mb_strlen($nationalNumber) > 3) {
+        if (mb_strlen($nationalNumber, 'UTF-8') > 3) {
             $firstNationalNumberDigit = strpos($rawInput, substr($nationalNumber, 0, 3));
             if ($firstNationalNumberDigit !== false) {
                 $rawInput = substr($rawInput, $firstNationalNumberDigit);
@@ -3394,7 +3394,7 @@ class PhoneNumberUtil
                 // check the validity of the number if the assumed national prefix is removed (777123 won't
                 // be valid in Japan).
                 return $this->isValidNumber(
-                    $this->parse(substr($normalizedNationalNumber, mb_strlen($nationalPrefix)), $regionCode)
+                    $this->parse(substr($normalizedNationalNumber, strlen($nationalPrefix)), $regionCode)
                 );
             } catch (NumberParseException) {
                 return false;
@@ -3654,8 +3654,8 @@ class PhoneNumberUtil
         // a mobile number. It would be faster to loop in a different order, but we prefer numbers that
         // look closer to real numbers (and it gives us a variety of different lengths for the resulting
         // phone numbers - otherwise they would all be MIN_LENGTH_FOR_NSN digits long.)
-        for ($phoneNumberLength = mb_strlen($exampleNumber) - 1; $phoneNumberLength >= static::MIN_LENGTH_FOR_NSN; $phoneNumberLength--) {
-            $numberToTry = mb_substr($exampleNumber, 0, $phoneNumberLength);
+        for ($phoneNumberLength = strlen($exampleNumber) - 1; $phoneNumberLength >= static::MIN_LENGTH_FOR_NSN; $phoneNumberLength--) {
+            $numberToTry = substr($exampleNumber, 0, $phoneNumberLength);
             try {
                 $possiblyValidNumber = $this->parse($numberToTry, $regionCode);
                 if (!$this->isValidNumber($possiblyValidNumber)) {
