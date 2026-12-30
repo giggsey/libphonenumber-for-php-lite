@@ -106,7 +106,7 @@ class PhoneNumberUtil
     // square brackets, parentheses and tildes. It also includes the letter 'x' as that is found as a
     // placeholder for carrier information in some phone numbers. Full-width variants are also
     // present.
-    protected const VALID_PUNCTUATION = "-x\xE2\x80\x90-\xE2\x80\x95\xE2\x88\x92\xE3\x83\xBC\xEF\xBC\x8D-\xEF\xBC\x8F \xC2\xA0\xC2\xAD\xE2\x80\x8B\xE2\x81\xA0\xE3\x80\x80()\xEF\xBC\x88\xEF\xBC\x89\xEF\xBC\xBB\xEF\xBC\xBD.\\[\\]/~\xE2\x81\x93\xE2\x88\xBC";
+    protected const VALID_PUNCTUATION = "-x\xE2\x80\x90-\xE2\x80\x95\xE2\x88\x92\xE3\x83\xBC\xEF\xBC\x8D-\xEF\xBC\x8F \xC2\xA0\xC2\xAD\xE2\x80\x8B\xE2\x81\xA0\xE3\x80\x80()\xEF\xBC\x88\xEF\xBC\x89\xEF\xBC\xBB\xEF\xBC\xBD.\\[\\]/~\xE2\x81\x93\xE2\x88\xBC\xEF\xBD\x9E";
     protected const DIGITS = '\\p{Nd}';
 
     // Pattern that makes it easy to distinguish whether a region has a single international dialing
@@ -142,7 +142,7 @@ class PhoneNumberUtil
     protected const VALID_START_CHAR_PATTERN = '[' . self::PLUS_CHARS . self::DIGITS . ']';
     protected const SECOND_NUMBER_START_PATTERN = '[\\\\/] *x';
     //protected const UNWANTED_END_CHAR_PATTERN = '[[\\P{N}&&\\P{L}]&&[^#]]+$';
-    protected const UNWANTED_END_CHAR_PATTERN = '[^' . self::DIGITS . self::VALID_ALPHA . '#]+$';
+    protected const UNWANTED_END_CHAR_PATTERN = '[^\\p{N}\\p{L}#]+$';
     /**
      * The ways to write an extension that createExtnPattern() builds for this class, one to a line.
      * The PREBUILT constants are the patterns that initExtnPatterns(), initValidPhoneNumberPatterns()
@@ -152,14 +152,14 @@ class PhoneNumberUtil
      * PhoneNumberUtilShortcutsTest checks that these are what the methods build.
      */
     private const PREBUILT_EXTN_PATTERNS_FOR_MATCHING = ';ext=(\\p{Nd}{1,20})'
-        . "|[ \xC2\xA0\\t,]*(?:e?xt(?:ensi(?:o\xCC\x81?|\xC3\xB3))?n?|\xEF\xBD\x85?\xEF\xBD\x98\xEF\xBD\x94\xEF\xBD\x8E?|\xD0\xB4\xD0\xBE\xD0\xB1|anexo)[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,20})#?"
-        . "|[ \xC2\xA0\\t,]*(?:[x\xEF\xBD\x98#\xEF\xBC\x83~\xEF\xBD\x9E]|int|\xEF\xBD\x89\xEF\xBD\x8E\xEF\xBD\x94)[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,9})#?"
+        . "|[ \xC2\xA0\\t,]*(?:e?xt(?:ens[i\xC4\xB0\xC4\xB1](?:o\xCC\x81?|\xC3\xB3))?n?|\xEF\xBD\x85?\xEF\xBD\x98\xEF\xBD\x94\xEF\xBD\x8E?|\xD0\xB4\xD0\xBE\xD0\xB1|anexo)[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,20})#?"
+        . "|[ \xC2\xA0\\t,]*(?:[x\xEF\xBD\x98#\xEF\xBC\x83~\xEF\xBD\x9E]|[i\xC4\xB0\xC4\xB1]nt|\xEF\xBD\x89\xEF\xBD\x8E\xEF\xBD\x94)[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,9})#?"
         . '|[- ]+(\\p{Nd}{1,6})#';
     private const PREBUILT_EXTN_PATTERNS_FOR_PARSING = self::PREBUILT_EXTN_PATTERNS_FOR_MATCHING
         . "|[ \xC2\xA0\\t]*(?:,{2}|;)[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,15})#?"
         . "|[ \xC2\xA0\\t]*(?:,)+[:\\.\xEF\xBC\x8E]?[ \xC2\xA0\\t,-]*(\\p{Nd}{1,9})#?";
     private const PREBUILT_MIN_LENGTH_PHONE_NUMBER_PATTERN = '[' . self::DIGITS . ']{' . self::MIN_LENGTH_FOR_NSN . '}';
-    private const PREBUILT_VALID_PHONE_NUMBER = '[' . self::PLUS_CHARS . ']*(?:[' . self::VALID_PUNCTUATION . self::STAR_SIGN . ']*[' . self::DIGITS . ']){3,}[' . self::VALID_PUNCTUATION . self::STAR_SIGN . self::VALID_ALPHA . self::DIGITS . ']*';
+    private const PREBUILT_VALID_PHONE_NUMBER = '[' . self::PLUS_CHARS . ']*(?:[' . self::VALID_PUNCTUATION . self::STAR_SIGN . ']*[' . self::DIGITS . ']){3,}[' . self::VALID_PUNCTUATION . self::STAR_SIGN . self::VALID_ALPHA . "\u{0130}\u{0131}" . self::DIGITS . ']*';
     private const PREBUILT_VALID_PHONE_NUMBER_PATTERN = '%^' . self::PREBUILT_MIN_LENGTH_PHONE_NUMBER_PATTERN . '$|^' . self::PREBUILT_VALID_PHONE_NUMBER . '(?:' . self::PREBUILT_EXTN_PATTERNS_FOR_PARSING . ')?$%' . self::REGEX_FLAGS;
     private const PREBUILT_EXTN_PATTERN = '/(?:' . self::PREBUILT_EXTN_PATTERNS_FOR_PARSING . ')$/' . self::REGEX_FLAGS;
     private const MAX_FORMATS_WITH_NATIONAL_PREFIX = 2000;
@@ -716,10 +716,10 @@ class PhoneNumberUtil
         // like "ext.". Canonical-equivalence doesn't seem to be an option with Android java, so we
         // allow two options for representing the accented o - the character itself, and one in the
         // unicode decomposed form with the combining acute accent.
-        $explicitExtLabels = "(?:e?xt(?:ensi(?:o\xCC\x81?|\xC3\xB3))?n?|\xEF\xBD\x85?\xEF\xBD\x98\xEF\xBD\x94\xEF\xBD\x8E?|\xD0\xB4\xD0\xBE\xD0\xB1|anexo)";
+        $explicitExtLabels = "(?:e?xt(?:ens[i\u{0130}\u{0131}](?:o\xCC\x81?|\xC3\xB3))?n?|\xEF\xBD\x85?\xEF\xBD\x98\xEF\xBD\x94\xEF\xBD\x8E?|\xD0\xB4\xD0\xBE\xD0\xB1|anexo)";
         // One-character symbols that can be used to indicate an extension, and less commonly used
         // or more ambiguous extension labels.
-        $ambiguousExtLabels = "(?:[x\xEF\xBD\x98#\xEF\xBC\x83~\xEF\xBD\x9E]|int|\xEF\xBD\x89\xEF\xBD\x8E\xEF\xBD\x94)";
+        $ambiguousExtLabels = "(?:[x\xEF\xBD\x98#\xEF\xBC\x83~\xEF\xBD\x9E]|[i\u{0130}\u{0131}]nt|\xEF\xBD\x89\xEF\xBD\x8E\xEF\xBD\x94)";
         // When extension is not separated clearly.
         $ambiguousSeparator = '[- ]+';
 
@@ -780,7 +780,8 @@ class PhoneNumberUtil
     {
         static::initExtnPatterns();
         static::$MIN_LENGTH_PHONE_NUMBER_PATTERN = '[' . static::DIGITS . ']{' . static::MIN_LENGTH_FOR_NSN . '}';
-        static::$VALID_PHONE_NUMBER = '[' . static::PLUS_CHARS . ']*(?:[' . static::VALID_PUNCTUATION . static::STAR_SIGN . ']*[' . static::DIGITS . ']){3,}[' . static::VALID_PUNCTUATION . static::STAR_SIGN . static::VALID_ALPHA . static::DIGITS . ']*';
+        // Java's case-insensitive matching also takes the Turkish letters "İ" and "ı" for an "i".
+        static::$VALID_PHONE_NUMBER = '[' . static::PLUS_CHARS . ']*(?:[' . static::VALID_PUNCTUATION . static::STAR_SIGN . ']*[' . static::DIGITS . ']){3,}[' . static::VALID_PUNCTUATION . static::STAR_SIGN . static::VALID_ALPHA . "\u{0130}\u{0131}" . static::DIGITS . ']*';
         static::$VALID_PHONE_NUMBER_PATTERN = '%^' . static::$MIN_LENGTH_PHONE_NUMBER_PATTERN . '$|^' . static::$VALID_PHONE_NUMBER . '(?:' . static::$EXTN_PATTERNS_FOR_PARSING . ')?$%' . static::REGEX_FLAGS;
     }
 
@@ -1327,7 +1328,7 @@ class PhoneNumberUtil
     public function getNumberType(PhoneNumber $number): PhoneNumberType
     {
         $regionCode = $this->getRegionCodeForNumber($number);
-        $metadata = $this->getMetadataForRegionOrCallingCode($number->getCountryCode(), $regionCode);
+        $metadata = $this->getMetadataForRegionOrCallingCode(self::countryCodeOf($number), $regionCode);
         if ($metadata === null) {
             return PhoneNumberType::UNKNOWN;
         }
@@ -1780,6 +1781,12 @@ class PhoneNumberUtil
             return false;
         }
 
+        // The "$" of the pattern also matches before a line break at the end. Java matches the whole
+        // number, and no viable number ends with a line break.
+        if (str_ends_with($number, "\n")) {
+            return false;
+        }
+
         $validPhoneNumberPattern = static::getValidPhoneNumberPattern();
 
         $m = preg_match($validPhoneNumberPattern, $number);
@@ -1877,8 +1884,6 @@ class PhoneNumberUtil
      */
     protected function parseHelper(string $numberToParse, ?string $defaultRegion, bool $keepRawInput, bool $checkRegion, PhoneNumber $phoneNumber): void
     {
-        $numberToParse = trim($numberToParse);
-
         if ($this->shortcutsAllowed && $this->parsePlainNumber($numberToParse, $defaultRegion, $keepRawInput, $phoneNumber)) {
             return;
         }
@@ -2197,8 +2202,8 @@ class PhoneNumberUtil
             static::initRFC3966Patterns();
         }
 
-        $numberDigitsPattern = '/' . static::$RFC3966_GLOBAL_NUMBER_DIGITS . '/' . static::REGEX_FLAGS;
-        $domainNamePattern = '/' . static::$RFC3966_DOMAINNAME . '/' . static::REGEX_FLAGS;
+        $numberDigitsPattern = '/' . static::$RFC3966_GLOBAL_NUMBER_DIGITS . '/uD';
+        $domainNamePattern = '/' . static::$RFC3966_DOMAINNAME . '/uD';
 
         // Does phone-context value match pattern of global-number-digits or domainname
         return preg_match($numberDigitsPattern, $phoneContext) === 1 || preg_match($domainNamePattern, $phoneContext) === 1;
@@ -2212,8 +2217,9 @@ class PhoneNumberUtil
     protected static function copyCoreFieldsOnly(PhoneNumber $phoneNumberIn): PhoneNumber
     {
         $phoneNumber = new PhoneNumber();
-        $phoneNumber->setCountryCode($phoneNumberIn->getCountryCode());
-        $phoneNumber->setNationalNumber($phoneNumberIn->getNationalNumber());
+        // A field that is not set counts as 0, like in Java.
+        $phoneNumber->setCountryCode($phoneNumberIn->getCountryCode() ?? 0);
+        $phoneNumber->setNationalNumber($phoneNumberIn->getNationalNumber() ?? '0');
         if ($phoneNumberIn->hasExtension()) {
             $phoneNumber->setExtension($phoneNumberIn->getExtension());
         }
@@ -2758,6 +2764,14 @@ class PhoneNumberUtil
     }
 
     /**
+     * The country calling code of a number, or 0, which no country has, for a number built without one.
+     */
+    private static function countryCodeOf(PhoneNumber $number): int
+    {
+        return $number->getCountryCode() ?? 0;
+    }
+
+    /**
      * Returns a list with the region codes that match the specific country calling code. For
      * non-geographical country calling codes, the region code 001 is returned. Also, in the case
      * of no region code being found, an empty list is returned.
@@ -2815,7 +2829,7 @@ class PhoneNumberUtil
      */
     public function formatNumberForMobileDialing(PhoneNumber $number, string $regionCallingFrom, bool $withFormatting): string
     {
-        $countryCallingCode = $number->getCountryCode();
+        $countryCallingCode = self::countryCodeOf($number);
         if (!$this->hasValidCountryCallingCode($countryCallingCode)) {
             return $number->hasRawInput() ? $number->getRawInput() : '';
         }
@@ -2898,7 +2912,7 @@ class PhoneNumberUtil
      */
     public function formatNationalNumberWithCarrierCode(PhoneNumber $number, ?string $carrierCode): string
     {
-        $countryCallingCode = $number->getCountryCode();
+        $countryCallingCode = self::countryCodeOf($number);
         $nationalSignificantNumber = $this->getNationalSignificantNumber($number);
         if (!$this->hasValidCountryCallingCode($countryCallingCode)) {
             return $nationalSignificantNumber;
@@ -3020,7 +3034,7 @@ class PhoneNumberUtil
         if ($rawInput === null || $rawInput === '') {
             return $this->formatOutOfCountryCallingNumber($number, $regionCallingFrom);
         }
-        $countryCode = $number->getCountryCode();
+        $countryCode = self::countryCodeOf($number);
         if (!$this->hasValidCountryCallingCode($countryCode)) {
             return $rawInput;
         }
@@ -3130,7 +3144,7 @@ class PhoneNumberUtil
         if (!$this->isValidRegionCode($regionCallingFrom)) {
             return $this->format($number, PhoneNumberFormat::INTERNATIONAL);
         }
-        $countryCallingCode = $number->getCountryCode();
+        $countryCallingCode = self::countryCodeOf($number);
         $nationalSignificantNumber = $this->getNationalSignificantNumber($number);
         if (!$this->hasValidCountryCallingCode($countryCallingCode)) {
             return $nationalSignificantNumber;
@@ -3250,7 +3264,7 @@ class PhoneNumberUtil
                 // Fall-through to default case.
             default:
 
-                $regionCode = $this->getRegionCodeForCountryCode($number->getCountryCode());
+                $regionCode = $this->getRegionCodeForCountryCode(self::countryCodeOf($number));
                 // We strip non-digits from the NDD here, and from the raw input later, so that we can
                 // compare them easily.
                 $nationalPrefix = $this->getNddPrefixForRegion($regionCode, true /* strip non-digits */);
@@ -3323,7 +3337,7 @@ class PhoneNumberUtil
      */
     protected function getFormattingPatternForNumber(PhoneNumber $number): ?NumberFormat
     {
-        $countryCallingCode = $number->getCountryCode();
+        $countryCallingCode = self::countryCodeOf($number);
         $phoneNumberRegion = $this->getRegionCodeForCountryCode($countryCallingCode);
         $metadata = $this->getMetadataForRegionOrCallingCode($countryCallingCode, $phoneNumberRegion);
         if ($metadata === null) {
@@ -3538,7 +3552,7 @@ class PhoneNumberUtil
      */
     public function formatByPattern(PhoneNumber $number, PhoneNumberFormat $numberFormat, array $userDefinedFormats): string
     {
-        $countryCallingCode = $number->getCountryCode();
+        $countryCallingCode = self::countryCodeOf($number);
         $nationalSignificantNumber = $this->getNationalSignificantNumber($number);
         if (!$this->hasValidCountryCallingCode($countryCallingCode)) {
             return $nationalSignificantNumber;
@@ -3835,7 +3849,7 @@ class PhoneNumberUtil
                     // The second number has no country calling code. EXACT_MATCH is no longer possible.
                     // We parse it as if the region was the same as that for the first number, and if
                     // EXACT_MATCH is returned, we replace this with NSN_MATCH.
-                    $firstNumberRegion = $this->getRegionCodeForCountryCode($firstNumberIn->getCountryCode());
+                    $firstNumberRegion = $this->getRegionCodeForCountryCode(self::countryCodeOf($firstNumberIn));
                     try {
                         if ($firstNumberRegion !== static::UNKNOWN_REGION) {
                             $secondNumberWithFirstNumberRegion = $this->parse($secondNumberIn, $firstNumberRegion);
@@ -4048,7 +4062,7 @@ class PhoneNumberUtil
     public function isPossibleNumberForTypeWithReason(PhoneNumber $number, PhoneNumberType $type): ValidationResult
     {
         $nationalNumber = $this->getNationalSignificantNumber($number);
-        $countryCode = $number->getCountryCode();
+        $countryCode = self::countryCodeOf($number);
 
         // Note: For regions that share a country calling code, like NANPA numbers, we just use the
         // rules from the default region (US in this case) since the getRegionCodeForNumber will not
@@ -4081,7 +4095,7 @@ class PhoneNumberUtil
         }
         $numberCopy = new PhoneNumber();
         $numberCopy->mergeFrom($number);
-        $nationalNumber = $number->getNationalNumber();
+        $nationalNumber = $number->getNationalNumber() ?? '';
         do {
             $nationalNumber = substr($nationalNumber, 0, -1);
             $numberCopy->setNationalNumber($nationalNumber);
