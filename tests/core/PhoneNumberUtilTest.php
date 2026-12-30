@@ -25,6 +25,7 @@ use function array_map;
 use function count;
 use function implode;
 use function mb_chr;
+use function mb_strlen;
 use function pack;
 use function preg_match_all;
 use function range;
@@ -3031,6 +3032,10 @@ class PhoneNumberUtilTest extends TestCase
             'example.xn--p1ai',
             'a.b',
             'www.google.com.',
+            'a.b.c',
+            'ab-cd.ef',
+            'a--b.c',
+            'example.com.',
         ];
         foreach ($validContexts as $context) {
             self::assertEquals(
@@ -3047,6 +3052,7 @@ class PhoneNumberUtilTest extends TestCase
             'aa..bb',
             '-aa.bb',
             'a-.b',
+            'aa.bb-',
         ];
         foreach ($invalidContexts as $context) {
             try {
@@ -4407,6 +4413,19 @@ class PhoneNumberUtilTest extends TestCase
         self::assertFalse($this->phoneUtil->isAlphaNumber('18 six-flags'));
         self::assertFalse($this->phoneUtil->isAlphaNumber('1800 123-1234 extension: 1234'));
         self::assertFalse($this->phoneUtil->isAlphaNumber('+800 1234-1234'));
+    }
+
+    public function testIsAlphaNumberCountsCharactersForTheLengthLimit(): void
+    {
+        // An ideographic space is one character, but three bytes in UTF-8.
+        $longest = '1800' . str_repeat("\u{3000}", 237) . 'six-flags';
+        self::assertSame(250, mb_strlen($longest, 'UTF-8'));
+        self::assertTrue($this->phoneUtil->isAlphaNumber($longest));
+        self::assertFalse($this->phoneUtil->isAlphaNumber($longest . 's'));
+
+        $longestAscii = '1800' . str_repeat(' ', 237) . 'six-flags';
+        self::assertTrue($this->phoneUtil->isAlphaNumber($longestAscii));
+        self::assertFalse($this->phoneUtil->isAlphaNumber($longestAscii . 's'));
     }
 
     public function testIsMobileNumberPortableRegion(): void
