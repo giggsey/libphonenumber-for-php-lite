@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace libphonenumber;
 
+use function count;
+use function mb_strlen;
+use function mb_substr;
+use function preg_match;
+use function preg_replace;
+use function str_replace;
+use function substr;
+
 /**
  * Matcher for various regex matching
  *
@@ -15,6 +23,15 @@ namespace libphonenumber;
  */
 class Matcher
 {
+    private const MAX_CACHED_REGEXES = 5000;
+
+    /**
+     * The complete regular expressions, by the type of match and the pattern.
+     *
+     * @var array<string,array<string,string>>
+     */
+    private static array $regexCache = [];
+
     protected string $pattern;
 
     protected string $subject = '';
@@ -28,30 +45,17 @@ class Matcher
 
     public function __construct(string $pattern, string $subject)
     {
-        $this->pattern = str_replace('/', '\/', $pattern);
+        $this->pattern = $pattern;
         $this->subject = $subject;
     }
 
     protected function doMatch(string $type = 'find', int $offset = 0): bool
     {
-        $final_pattern = '(?:' . $this->pattern . ')';
-        switch ($type) {
-            case 'matches':
-                $final_pattern = '^' . $final_pattern . '$';
-                break;
-            case 'lookingAt':
-                $final_pattern = '^' . $final_pattern;
-                break;
-            case 'find':
-            default:
-                // no changes
-                break;
-        }
-        $final_pattern = '/' . $final_pattern . '/ui';
+        $regex = self::regex($type, $this->pattern);
 
         $search = mb_substr($this->subject, $offset);
 
-        $result = preg_match($final_pattern, $search, $groups, PREG_OFFSET_CAPTURE);
+        $result = preg_match($regex, $search, $groups, PREG_OFFSET_CAPTURE);
 
         if ($result === 1) {
             // Expand $groups into $this->groups, but being multi-byte aware
@@ -69,6 +73,89 @@ class Matcher
         }
 
         return ($result === 1);
+    }
+
+    /**
+     * The complete regular expression for a pattern. Like RegexCache in the Java version, this keeps
+     * them, because building one again takes longer than most searches.
+     */
+    private static function regex(string $type, string $pattern): string
+    {
+        return self::$regexCache[$type][$pattern] ?? self::buildRegex($type, $pattern);
+    }
+
+    private static function buildRegex(string $type, string $pattern): string
+    {
+        // The metadata has far fewer patterns than this. The limit is for callers that make their own.
+        if (isset(self::$regexCache[$type]) && count(self::$regexCache[$type]) >= self::MAX_CACHED_REGEXES) {
+            self::$regexCache[$type] = [];
+        }
+
+        $escapedPattern = str_replace('/', '\/', $pattern);
+
+        return self::$regexCache[$type][$pattern] = match ($type) {
+            'matches' => '/^(?:' . $escapedPattern . ')$/ui',
+            'lookingAt' => '/^(?:' . $escapedPattern . ')/ui',
+            'replace' => '/' . $escapedPattern . '/x',
+            default => '/(?:' . $escapedPattern . ')/ui',
+        };
+    }
+
+    /**
+     * The same as matches() on a new Matcher, for when only the result is needed.
+     */
+    public static function isMatch(string $pattern, string $subject): bool
+    {
+        return self::test('matches', $pattern, $subject);
+    }
+
+    /**
+     * The same as lookingAt() on a new Matcher, for when only the result is needed.
+     */
+    public static function isLookingAt(string $pattern, string $subject): bool
+    {
+        return self::test('lookingAt', $pattern, $subject);
+    }
+
+    /**
+     * The same as find() on a new Matcher, for when only the result is needed.
+     */
+    public static function isFound(string $pattern, string $subject): bool
+    {
+        return self::test('find', $pattern, $subject);
+    }
+
+    /**
+     * A new Matcher after a successful lookingAt(), or null when the pattern does not match there.
+     * Most of the time it does not, and then no Matcher is made.
+     */
+    public static function createIfLookingAt(string $pattern, string $subject): ?self
+    {
+        if (!self::isLookingAt($pattern, $subject)) {
+            return null;
+        }
+
+        $matcher = new self($pattern, $subject);
+        $matcher->lookingAt();
+
+        return $matcher;
+    }
+
+    /**
+     * The same as replaceAll() on a new Matcher.
+     */
+    public static function replaceAllIn(string $pattern, string $subject, string $replacement): string
+    {
+        return preg_replace(self::$regexCache['replace'][$pattern] ?? self::buildRegex('replace', $pattern), $replacement, $subject);
+    }
+
+    private static function test(string $type, string $pattern, string $subject): bool
+    {
+        $result = preg_match(self::$regexCache[$type][$pattern] ?? self::buildRegex($type, $pattern), $subject);
+
+        // It fails when the subject is not valid UTF-8. A Matcher takes the subject through mb_substr(),
+        // which cleans it since PHP 8.3.
+        return $result === false ? (new self($pattern, $subject))->doMatch($type) : $result === 1;
     }
 
     public function matches(): bool
@@ -134,12 +221,12 @@ class Matcher
 
     public function replaceFirst(string $replacement): string
     {
-        return preg_replace('/' . $this->pattern . '/x', $replacement, $this->subject, 1);
+        return preg_replace(self::regex('replace', $this->pattern), $replacement, $this->subject, 1);
     }
 
     public function replaceAll(string $replacement): string
     {
-        return preg_replace('/' . $this->pattern . '/x', $replacement, $this->subject);
+        return preg_replace(self::regex('replace', $this->pattern), $replacement, $this->subject);
     }
 
     public function reset(string $input = ''): static
