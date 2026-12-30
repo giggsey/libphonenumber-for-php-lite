@@ -509,6 +509,11 @@ class PhoneNumberUtilTest extends TestCase
         self::assertEquals($expectedOutput, PhoneNumberUtil::convertAlphaCharactersInNumber($input));
     }
 
+    public function testConvertAlphaCharactersKeepsMultibyteAndCleansMalformedUtf8(): void
+    {
+        self::assertSame('1-800-3569377? é', PhoneNumberUtil::convertAlphaCharactersInNumber("1-800-FLOWERS\xFF é"));
+    }
+
     public function testNormaliseRemovePunctuation(): void
     {
         $inputNumber = '034-56&+#2' . pack('H*', 'c2ad') . '34';
